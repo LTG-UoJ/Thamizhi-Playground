@@ -81,7 +81,7 @@ export function TTSPanel({
         <div>
           <span className="tts-eyebrow">THAMIZHI · XTTS</span>
           <h2 id="tts-title">
-            {locale === "en" ? "Turn text into speech" : "உரையைப் பேச்சாக மாற்றுங்கள்"}
+            {locale === "en" ? "Text to Speech" : "உரையைப் பேச்சாக மாற்றுங்கள்"}
           </h2>
           <p>
             {locale === "en"
@@ -89,7 +89,7 @@ export function TTSPanel({
               : "தமிழில் எழுதுங்கள். குரலைத் தேர்ந்தெடுத்து கேளுங்கள்."}
           </p>
         </div>
-        <span className="tts-format">WAV audio</span>
+        <span className="tts-format">TTS</span>
       </div>
 
       <div className="tts-body">

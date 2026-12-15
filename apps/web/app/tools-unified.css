@@ -1,0 +1,368 @@
+
+/* ==========================================
+   THAMIZHI AI — SHARED TOOL DESIGN SYSTEM
+   ========================================== */
+
+.content-canvas {
+  --tool-accent: #0c6f70;
+  --tool-hover: #09595a;
+  --tool-border: #d9e1df;
+  --tool-soft: #f5f8f7;
+  --tool-radius: 8px;
+  --tool-width: 960px;
+}
+
+/* Consistent tool width */
+
+.shell-main .content-canvas :is(
+  .module-panel,
+  .tts-studio,
+  .ocr-workspace,
+  section[aria-labelledby="phonetic-transcription-heading"]
+) {
+  width: 100%;
+  max-width: var(--tool-width);
+  margin: 0 auto;
+  padding: 0;
+  background: #fff;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* Remove unnecessary shadows */
+
+.content-canvas .module-panel:focus-within,
+.content-canvas .research-paper:hover {
+  box-shadow: none;
+}
+
+/* Shared heading appearance */
+
+.content-canvas .panel-heading,
+.content-canvas .ocr-heading {
+  margin: 0 0 20px;
+  padding: 0 0 16px;
+  border-bottom: 1px solid var(--tool-border);
+}
+
+.content-canvas .panel-heading h2,
+.content-canvas .ocr-heading h2,
+.content-canvas .tts-hero h2,
+.content-canvas #phonetic-transcription-heading,
+.content-canvas .module-panel #news-category-title,
+.content-canvas .module-panel #news-headline-title {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
+  color: var(--ink);
+  font-size: 24px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+/* Remove decorative numbering */
+
+.content-canvas .panel-heading .step,
+.content-canvas .tts-eyebrow,
+.content-canvas .ocr-logo {
+  display: none;
+}
+
+/* Technology labels */
+
+.content-canvas .panel-heading .chip,
+.content-canvas .tts-hero .tts-format {
+  background: var(--accent-soft);
+  color: var(--tool-accent);
+  border-radius: 6px;
+  padding: 5px 9px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* Descriptions */
+
+.content-canvas .panel-description,
+.content-canvas .ocr-heading p,
+.content-canvas .tts-hero p,
+.content-canvas
+section[aria-labelledby="phonetic-transcription-heading"]
+header p {
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--muted);
+  opacity: 1;
+}
+
+/* Input fields */
+
+.content-canvas :is(
+  .module-panel,
+  .tts-studio,
+  .ocr-workspace,
+  section[aria-labelledby="phonetic-transcription-heading"]
+) textarea {
+  border: 1px solid var(--tool-border);
+  border-radius: var(--tool-radius);
+  padding: 14px;
+  background: #fff;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.content-canvas :is(
+  .module-panel,
+  .tts-studio,
+  section[aria-labelledby="phonetic-transcription-heading"]
+) select {
+  min-height: 44px;
+  border: 1px solid var(--tool-border);
+  border-radius: var(--tool-radius);
+  background: #fff;
+  font-size: 14px;
+  padding: 10px 12px;
+}
+
+/* Consistent focus indicators */
+
+.content-canvas :is(
+  textarea,
+  select,
+  button,
+  input
+):focus-visible {
+  outline: 3px solid rgba(12,111,112,.18);
+  outline-offset: 2px;
+}
+
+/* Primary action buttons */
+
+.content-canvas .module-panel .primary,
+.content-canvas .module-panel .primary-button,
+.content-canvas .tts-studio .tts-generate,
+.content-canvas .ocr-workspace .ocr-run-button,
+.content-canvas
+section[aria-labelledby="phonetic-transcription-heading"]
+.primary-button {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 18px;
+  border: 1px solid var(--tool-accent);
+  border-radius: var(--tool-radius);
+  background: var(--tool-accent);
+  color: white;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.content-canvas .module-panel .primary:hover:not(:disabled),
+.content-canvas .module-panel .primary-button:hover:not(:disabled),
+.content-canvas .tts-studio .tts-generate:hover:not(:disabled),
+.content-canvas .ocr-workspace .ocr-run-button:hover:not(:disabled),
+.content-canvas
+section[aria-labelledby="phonetic-transcription-heading"]
+.primary-button:hover:not(:disabled) {
+  background: var(--tool-hover);
+}
+
+.content-canvas button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+/* Shared upload areas */
+
+.content-canvas .recording-box,
+.content-canvas .ocr-dropzone,
+.content-canvas .tts-studio .tts-reference {
+  border: 1px dashed #aabfba;
+  border-radius: var(--tool-radius);
+  background: var(--tool-soft);
+}
+
+.content-canvas .recording-box {
+  min-height: 220px;
+}
+
+.content-canvas .record,
+.content-canvas .ocr-download-button {
+  min-height: 44px;
+  border-radius: var(--tool-radius);
+}
+
+/* Text to Speech refinements */
+
+.content-canvas .tts-studio .tts-hero {
+  padding: 0 0 16px;
+  margin-bottom: 20px;
+  background: transparent;
+  border-bottom: 1px solid var(--tool-border);
+}
+
+.content-canvas .tts-studio .tts-hero p {
+  margin-top: 10px;
+}
+
+.content-canvas .tts-studio .tts-body {
+  padding: 0;
+}
+
+.content-canvas .tts-studio .tts-option {
+  border: 1px solid var(--tool-border);
+  border-radius: var(--tool-radius);
+  background: var(--tool-soft);
+}
+
+.content-canvas .tts-studio .tts-voices label {
+  border-radius: var(--tool-radius);
+}
+
+.content-canvas .tts-studio .tts-voices .selected {
+  border-color: var(--tool-accent);
+  background: var(--accent-soft);
+  color: var(--tool-accent);
+}
+
+.content-canvas .tts-studio .tts-actions {
+  display: block;
+}
+
+.content-canvas .tts-studio .tts-actions > span {
+  display: none;
+}
+
+/* OCR refinements — preserve two-column layout */
+
+.content-canvas .ocr-grid {
+  gap: 20px;
+}
+
+.content-canvas .ocr-card {
+  border: 1px solid var(--tool-border);
+  border-radius: var(--tool-radius);
+}
+
+.content-canvas .ocr-card-title {
+  background: var(--tool-soft);
+  font-size: 13px;
+  padding: 12px 14px;
+}
+
+.content-canvas .ocr-result-card textarea {
+  border: 0;
+  border-radius: 0;
+}
+
+.content-canvas .ocr-download-button {
+  background: #fff;
+  border: 1px solid var(--tool-border);
+  color: var(--tool-accent);
+}
+
+/* Phonetic transcription */
+
+.content-canvas
+section[aria-labelledby="phonetic-transcription-heading"]
+header p {
+  border-top: 1px solid var(--tool-border);
+  margin-top: 16px;
+  padding-top: 16px;
+}
+
+/* Consistent result containers */
+
+.content-canvas .result-card,
+.content-canvas .completion-result-card,
+.content-canvas .ceynews-category-card,
+.content-canvas .ceynews-headline-card,
+.content-canvas .tts-studio .tts-result {
+  padding: 18px;
+  border: 1px solid #cfe3de;
+  border-radius: var(--tool-radius);
+  background: #f2f8f6;
+}
+
+/* Shared research publication appearance */
+
+.content-canvas .research-paper,
+.content-canvas .module-panel .research-paper,
+.content-canvas aside[aria-labelledby="phonetic-research-heading"] {
+  margin-top: 28px;
+  padding: 20px;
+  border: 1px solid #cfe3de;
+  border-radius: var(--tool-radius);
+  background: #f2f8f6;
+  box-shadow: none;
+}
+
+.content-canvas .research-paper h3,
+.content-canvas aside[aria-labelledby="phonetic-research-heading"] h3 {
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.5;
+}
+
+.content-canvas .research-paper a,
+.content-canvas aside[aria-labelledby="phonetic-research-heading"] a {
+  color: var(--tool-accent);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Consistent home-page module cards */
+
+.content-canvas .module-card:has([data-news-module]) {
+  background: #fff;
+  border-color: var(--line);
+}
+
+/* Responsive layout */
+
+@media (max-width: 850px) {
+  .content-canvas .ocr-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .content-canvas .panel-heading h2,
+  .content-canvas .tts-hero h2,
+  .content-canvas .ocr-heading h2,
+  .content-canvas #phonetic-transcription-heading {
+    font-size: 21px;
+  }
+
+  .content-canvas .tts-studio .tts-hero {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .content-canvas .research-paper {
+    padding: 16px;
+  }
+}
+
+
+/* Final news tool consistency overrides */
+
+.content-canvas .module-panel #news-category-title,
+.content-canvas .module-panel #news-headline-title {
+    background: transparent !important;
+    color: var(--ink) !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+    font-size: 24px;
+    font-weight: 650;
+}
+
+.content-canvas .module-panel .research-paper {
+    background: #f2f8f6 !important;
+    border-color: #cfe3de !important;
+    border-radius: 8px;
+    box-shadow: none;
+}
+

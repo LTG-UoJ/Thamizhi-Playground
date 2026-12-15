@@ -73,3 +73,20 @@ myenv-del/
 # Backup files
 *.backup
 *.bak2
+
+# Local backups and temporary files
+*.bak
+*.bak-*
+backups/
+
+# Next.js production build backups
+.next-*/
+
+# Python generated files
+__pycache__/
+*.pyc
+
+# Local environment configuration
+.env
+.env.local
+.env.*.local

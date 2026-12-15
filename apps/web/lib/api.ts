@@ -182,6 +182,18 @@ export async function getModules() {
   );
 }
 
+export type PhoneticDialect = "Jaffna Sri Lankan" | "Indian";
+
+export async function transcribeTamil(text: string, dialect: PhoneticDialect, consented: boolean) {
+  return checked<{ ipa: string }>(
+    await fetch(`${API_BASE}/phonetic-transcription`, {
+      method: "POST",
+      headers: { ...authHeaders(consented), "Content-Type": "application/json" },
+      body: JSON.stringify({ text, dialect }),
+    }),
+  );
+}
+
 export async function createTTS(
   text: string,
   language: Locale,

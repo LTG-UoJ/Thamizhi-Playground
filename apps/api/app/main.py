@@ -15,6 +15,7 @@ from app.modules.chat.router import router as chat_router
 from app.modules.completion.router import router as completion_router
 from app.modules.news.router import router as news_router
 from app.modules.ocr.router import router as ocr_router
+from app.modules.phonetic_transcription.router import router as phonetic_transcription_router
 from app.modules.tts.router import router as tts_router
 from app.platform.accounts_router import router as accounts_router
 from app.platform.auth_router import router as auth_router
@@ -140,6 +141,7 @@ for capability_router in (
     asr_router,
     chat_router,
     ocr_router,
+    phonetic_transcription_router,
     completion_router,
     news_router,
 ):

@@ -23,10 +23,11 @@ import { Icon, type IconName } from "./Icon";
 import { NewsCategoryPanel } from "./NewsCategoryPanel";
 import { NewsHeadlinePanel } from "./NewsHeadlinePanel";
 import OCRPanel from "./OCRPanel";
+import { phoneticModule, PhoneticTranscriptionPanel } from "./PhoneticTranscriptionPanel";
 import { TTSPanel } from "./TTSPanel";
 import { UsagePage } from "./UsagePage";
 
-type PageId = "home" | "usage" | "activity" | "news-category" | "news-headline" | ModuleId;
+type PageId = "home" | "usage" | "activity" | "news-category" | "news-headline" | typeof phoneticModule.module_id | ModuleId;
 
 const fallbackModules: ModuleDescriptor[] = [
   { module_id: "tts", descriptor_version: "1.0", capability: "tts", route_slug: "text-to-speech", navigation_group: "ai_modules", title_key: "modules.tts.title", description_key: "modules.tts.description", icon_key: "audio-lines", sort_order: 10, enabled: true, renderer_kind: "compiled_custom", provider_capability: "tts" },
@@ -37,8 +38,8 @@ const fallbackModules: ModuleDescriptor[] = [
 ];
 
 const labels: Record<Locale, Record<PageId, string>> = {
-  en: { home: "Home", usage: "Usage", activity: "Activity history", chat: "Small chat", tts: "Text to Speech", asr: "Speech to Text", ocr: "Image to Text", completion: "Text Completion", "news-category": "News Category Classification", "news-headline": "News Headline Generation" },
-  "ta-LK": { home: "முகப்பு", usage: "பயன்பாடு", activity: "செயற்பாட்டு வரலாறு", chat: "சிறிய உரையாடல்", tts: "எழுத்திலிருந்து பேச்சு", asr: "பேச்சிலிருந்து எழுத்து", ocr: "படத்திலிருந்து உரை", completion: "உரைத் தொடர்ச்சி", "news-category": "செய்தி வகைப்படுத்தல்", "news-headline": "செய்தித் தலைப்பு உருவாக்கம்" },
+  en: { home: "Home", usage: "Usage", activity: "Activity history", chat: "Small chat", tts: "Text to Speech", asr: "Speech to Text", ocr: "Image to Text", "phonetic-transcription": "Phonetic Transcription", completion: "Text Completion", "news-category": "News Category Classification", "news-headline": "News Headline Generation" },
+  "ta-LK": { home: "முகப்பு", usage: "பயன்பாடு", activity: "செயற்பாட்டு வரலாறு", chat: "சிறிய உரையாடல்", tts: "எழுத்திலிருந்து பேச்சு", asr: "பேச்சிலிருந்து எழுத்து", ocr: "படத்திலிருந்து உரை", "phonetic-transcription": "ஒலிப்பியல் எழுத்தாக்கம்", completion: "உரைத் தொடர்ச்சி", "news-category": "செய்தி வகைப்படுத்தல்", "news-headline": "செய்தித் தலைப்பு உருவாக்கம்" },
 };
 
 function isModuleId(value: string): value is ModuleId {
@@ -46,7 +47,7 @@ function isModuleId(value: string): value is ModuleId {
 }
 
 function hasRenderer(value: string): boolean {
-  return isModuleId(value) || value === "news-category" || value === "news-headline";
+  return isModuleId(value) || value === phoneticModule.module_id || value === "news-category" || value === "news-headline";
 }
 
 
@@ -107,6 +108,12 @@ export function Playground() {
     }
   }, [account, historyReady, preferences.saveHistory]);
 
+  const primaryModules = modules.filter((module) =>
+    module.module_id !== phoneticModule.module_id &&
+    module.module_id !== "news-category" &&
+    module.module_id !== "news-headline"
+  );
+
   const adminOnly = active === "usage" || active === "activity";
   useEffect(() => {
     if (adminOnly && !isAdmin) setActive("home");
@@ -144,9 +151,10 @@ export function Playground() {
           {isAdmin && <NavItem id="activity" label={labels[locale].activity} icon="history" active={active} onSelect={navigate} />}
         </div>
         <div className="nav-group"><span>{locale === "en" ? "AI modules" : "AI தொகுதிகள்"}</span>
-          {modules.filter((m) => m.module_id !== "news-category" && m.module_id !== "news-headline").map((module) => <NavItem key={module.module_id} id={module.module_id as PageId} label={isModuleId(module.module_id) ? labels[locale][module.module_id] : module.module_id} icon={(isModuleId(module.module_id) ? module.module_id : "plus") as IconName} active={active} onSelect={navigate} />)}
+          {primaryModules.map((module) => <NavItem key={module.module_id} id={module.module_id as PageId} label={isModuleId(module.module_id) ? labels[locale][module.module_id] : module.module_id} icon={(isModuleId(module.module_id) ? module.module_id : "plus") as IconName} active={active} onSelect={navigate} />)}
         </div>
         <div className="nav-group"><span>{locale === "en" ? "Other Tools" : "பிற கருவிகள்"}</span>
+          <NavItem id={phoneticModule.module_id} label={labels[locale][phoneticModule.module_id]} icon="tts" active={active} onSelect={navigate} />
           <NavItem id="news-category" label={labels[locale]["news-category"]} icon="news-classify" active={active} onSelect={navigate} />
           <NavItem id="news-headline" label={labels[locale]["news-headline"]} icon="news-headline" active={active} onSelect={navigate} />
         </div>
@@ -226,13 +234,14 @@ export function Playground() {
         <label><input type="checkbox" checked={preferences.improvementConsent} disabled={!preferences.saveHistory} onChange={(event) => setPreferences((current) => ({ ...current, improvementConsent: event.target.checked }))} /><span><strong>{locale === "en" ? "Allow my saved data to be used for research" : "எனது சேமிக்கப்பட்ட தரவை ஆராய்ச்சிக்குப் பயன்படுத்த அனுமதி"}</strong><small>{locale === "en" ? "Optional consent. When enabled, newly saved inputs and outputs may be used for research. Saved history has no automatic expiration. Research consent can be withdrawn." : "விருப்பத்திற்குரிய ஒப்புதல். சேமிக்கப்பட்ட உள்ளீடுகளும் வெளியீடுகளும் ஆராய்ச்சிக்குப் பயன்படுத்தப்படலாம்; தானாக நீக்கப்படாது. ஆராய்ச்சி ஒப்புதலைத் திரும்பப் பெறலாம்."}</small></span></label>
       </section>}
       <div className="content-canvas">
-        {active === "home" && <HomePage locale={locale} modules={modules.filter((m) => m.module_id !== "news-category" && m.module_id !== "news-headline")} onOpen={(id) => isModuleId(id) && navigate(id)} />}
+        {active === "home" && <HomePage locale={locale} modules={[...primaryModules, phoneticModule]} onOpen={(id) => (isModuleId(id) || id === phoneticModule.module_id) && navigate(id)} />}
         {isAdmin && active === "usage" && <UsagePage locale={locale} />}
         {isAdmin && active === "activity" && <ActivityPage locale={locale} refreshKey={historyRefresh} />}
         {historyReady && active === "chat" && <ChatPanel locale={locale} enabled={consent} preferences={preferences} onUsed={(id) => used("chat", id)} />}
         {historyReady && active === "tts" && <TTSPanel locale={locale} enabled={consent} preferences={preferences} onUsed={(id) => used("tts", id)} />}
         {historyReady && active === "asr" && <ASRPanel locale={locale} enabled={consent} preferences={preferences} onUsed={(id) => used("asr", id)} />}
         {historyReady && active === "ocr" && <OCRPanel locale={locale} enabled={consent} preferences={preferences} onUsed={(id?: string) => used("ocr", id)} />}
+        {historyReady && active === phoneticModule.module_id && <PhoneticTranscriptionPanel locale={locale} enabled={consent} />}
         {historyReady && active === "completion" && <CompletionPanel locale={locale} enabled={consent} preferences={preferences} onUsed={(id) => used("completion", id)} />}
         {historyReady && active === "news-category" && <NewsCategoryPanel locale={locale} enabled={consent} preferences={preferences} onUsed={(id) => used("news-category", id)} />}
         {historyReady && active === "news-headline" && <NewsHeadlinePanel locale={locale} enabled={consent} preferences={preferences} onUsed={(id) => used("news-headline", id)} />}

@@ -1,6 +1,7 @@
 import { LoginGate } from "../components/LoginGate";
 import type { Metadata } from "next";
 import "./globals.css";
+import "./tools-unified.css";
 
 export const metadata: Metadata = {
   title: "Thamizhi AI Playground",
