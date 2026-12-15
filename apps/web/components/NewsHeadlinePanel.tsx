@@ -121,7 +121,22 @@ export function NewsHeadlinePanel({
           </div>
         </div>
       )}
-          <ResearchPaper feature="news-headline" locale={locale} />
+          <aside className="research-paper" aria-label="Model availability">
+        <div className="research-paper-content">
+          <span className="research-paper-label">
+            {locale === "en" ? "MODEL AVAILABILITY" : "மாதிரி கிடைக்கும் இடம்"}
+          </span>
+          <h3>CeyNews-headline-mt5-large</h3>
+          <a
+            href="https://huggingface.co/ltguoj/CeyNews-headline-mt5-large"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {locale === "en" ? "View Model on Hugging Face ↗" : "Hugging Face இல் மாதிரியைப் பார்க்க ↗"}
+          </a>
+        </div>
+      </aside>
+      <ResearchPaper feature="news-headline" locale={locale} />
 </section>
   );
 }

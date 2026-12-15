@@ -278,6 +278,12 @@ If you install an alternative model, update both server configuration and the UI
 
 ### News classification and headline generation
 
+Published model repositories:
+
+- [CeyNews Category — InfoXLM Large](https://huggingface.co/ltguoj/CeyNews-category-infoxlm-large)
+- [CeyNews Headline — mT5 Large](https://huggingface.co/ltguoj/CeyNews-headline-mt5-large)
+
+
 The two upstream services use JSON `{"text":"..."}`. Classifier returns `{"category":"Sports"}` (or another supported label); headline service returns `{"headline":"..."}`. The observed deployment runs XLM-RoBERTa-Large and mT5-Large on CPU. Both direct services and direct Next.js rewrites returned HTTP 200 in the supplied logs, but the browser's authenticated gateway path must also be tested.
 
 ```bash
