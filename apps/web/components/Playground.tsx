@@ -234,7 +234,11 @@ export function Playground() {
         <label><input type="checkbox" checked={preferences.improvementConsent} disabled={!preferences.saveHistory} onChange={(event) => setPreferences((current) => ({ ...current, improvementConsent: event.target.checked }))} /><span><strong>{locale === "en" ? "Allow my saved data to be used for research" : "எனது சேமிக்கப்பட்ட தரவை ஆராய்ச்சிக்குப் பயன்படுத்த அனுமதி"}</strong><small>{locale === "en" ? "Optional consent. When enabled, newly saved inputs and outputs may be used for research. Saved history has no automatic expiration. Research consent can be withdrawn." : "விருப்பத்திற்குரிய ஒப்புதல். சேமிக்கப்பட்ட உள்ளீடுகளும் வெளியீடுகளும் ஆராய்ச்சிக்குப் பயன்படுத்தப்படலாம்; தானாக நீக்கப்படாது. ஆராய்ச்சி ஒப்புதலைத் திரும்பப் பெறலாம்."}</small></span></label>
       </section>}
       <div className="content-canvas">
-        {active === "home" && <HomePage locale={locale} modules={[...primaryModules, phoneticModule]} onOpen={(id) => (isModuleId(id) || id === phoneticModule.module_id) && navigate(id)} />}
+        {active === "home" && <HomePage locale={locale} modules={[...primaryModules, phoneticModule]} onOpen={(id) => {
+          if (isModuleId(id) || id === phoneticModule.module_id || id === "news-category" || id === "news-headline") {
+            navigate(id);
+          }
+        }} />}
         {isAdmin && active === "usage" && <UsagePage locale={locale} />}
         {isAdmin && active === "activity" && <ActivityPage locale={locale} refreshKey={historyRefresh} />}
         {historyReady && active === "chat" && <ChatPanel locale={locale} enabled={consent} preferences={preferences} onUsed={(id) => used("chat", id)} />}
