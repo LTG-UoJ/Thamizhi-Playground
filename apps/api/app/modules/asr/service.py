@@ -18,9 +18,8 @@ class ASRProvider(Protocol):
 
     async def transcribe(self, audio: bytes, language: str) -> dict[str, object]: ...
 
-class MMSASRProvider:
-    # Temporarily routed to the Whisper large v3 test endpoint on port 8003.
-    provider_id = "whisper-large-v3-test"
+class WhisperLargeV3Provider:
+    provider_id = "whisper-large-v3"
 
     def __init__(self, upload_url: str, api_key: str) -> None:
         self.upload_url = upload_url
@@ -30,14 +29,14 @@ class MMSASRProvider:
         if not self.upload_url:
             raise DomainError(
                 "PROVIDER_UNAVAILABLE",
-                "The ASR test service URL is not configured.",
+                "The Whisper Large v3 URL is not configured.",
                 503,
                 True,
             )
         if not self.api_key:
             raise DomainError(
                 "PROVIDER_UNAVAILABLE",
-                "The ASR test service API key is not configured.",
+                "The Whisper Large v3 API key is not configured.",
                 503,
                 True,
             )
@@ -65,7 +64,7 @@ class MMSASRProvider:
         except httpx.RequestError as exc:
             raise DomainError(
                 "PROVIDER_UNAVAILABLE",
-                "Unable to reach the ASR test service.",
+                "Unable to reach the Whisper Large v3 service.",
                 503,
                 True,
             ) from exc
@@ -79,7 +78,7 @@ class MMSASRProvider:
                 ) from exc
             raise DomainError(
                 "PROVIDER_FAILURE",
-                f"The ASR test service returned HTTP {exc.response.status_code}.",
+                f"Whisper Large v3 returned HTTP {exc.response.status_code}.",
                 502,
                 True,
             ) from exc
@@ -89,7 +88,7 @@ class MMSASRProvider:
         except ValueError as exc:
             raise DomainError(
                 "PROVIDER_FAILURE",
-                "Malformed response from the ASR test service.",
+                "Malformed response from Whisper Large v3.",
                 502,
                 True,
             ) from exc
@@ -98,7 +97,7 @@ class MMSASRProvider:
         if text is None:
             raise DomainError(
                 "PROVIDER_FAILURE",
-                "The ASR test service response did not contain a transcript.",
+                "The Whisper Large v3 response did not contain a transcript.",
                 502,
                 True,
             )
@@ -207,9 +206,9 @@ def build_asr_providers(settings: Settings) -> dict[str, ASRProvider]:
             settings.asr_upload_url,
             settings.asr_ws_url,
         ),
-        "mms_finetuned": MMSASRProvider(
-            settings.asr_mms_upload_url,
-            settings.asr_mms_api_key,
+        "whisper_large_v3": WhisperLargeV3Provider(
+            settings.asr_whisper_upload_url,
+            settings.asr_whisper_api_key,
         ),
     }
 
@@ -306,6 +305,6 @@ class ASRService:
         )
         return {
             **result,
-            "provider_id": self.provider.provider_id,
+            "provider_id": provider.provider_id,
             "interaction_id": interaction_id,
         }

@@ -11,7 +11,53 @@ import {
 import { ResultFeedback } from "./ResultFeedback";
 import { Status } from "./Status";
 
-type ASRModelId = "base" | "mms_finetuned";
+type ASRModelId = "base" | "whisper_large_v3";
+
+async function recordingToWav(recording: Blob): Promise<Blob> {
+  const audioContext = new AudioContext();
+  try {
+    const decoded = await audioContext.decodeAudioData(await recording.arrayBuffer());
+    const sampleRate = 16000;
+    const offlineContext = new OfflineAudioContext(
+      1,
+      Math.ceil(decoded.duration * sampleRate),
+      sampleRate,
+    );
+    const source = offlineContext.createBufferSource();
+    source.buffer = decoded;
+    source.connect(offlineContext.destination);
+    source.start();
+    const rendered = await offlineContext.startRendering();
+    const samples = rendered.getChannelData(0);
+    const wav = new ArrayBuffer(44 + samples.length * 2);
+    const view = new DataView(wav);
+    const writeText = (offset: number, value: string) => {
+      for (let i = 0; i < value.length; i += 1) {
+        view.setUint8(offset + i, value.charCodeAt(i));
+      }
+    };
+    writeText(0, "RIFF");
+    view.setUint32(4, 36 + samples.length * 2, true);
+    writeText(8, "WAVE");
+    writeText(12, "fmt ");
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    writeText(36, "data");
+    view.setUint32(40, samples.length * 2, true);
+    for (let i = 0; i < samples.length; i += 1) {
+      const sample = Math.max(-1, Math.min(1, samples[i]));
+      view.setInt16(44 + i * 2, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
+    }
+    return new Blob([wav], { type: "audio/wav" });
+  } finally {
+    await audioContext.close();
+  }
+}
 
 export function ASRPanel({
   locale,
@@ -81,9 +127,10 @@ export function ASRPanel({
       // Attempt to establish WebSocket session
       let socket: WebSocket | null = null;
       try {
-        const session = await createASRSession(locale, enabled, modelId);
-        const wsUrl = getASRWebSocketUrl(session.stream_url, enabled);
-        if (wsUrl) {
+        if (modelId !== "base") {
+          const session = await createASRSession(locale, enabled, modelId);
+          const wsUrl = getASRWebSocketUrl(session.stream_url, enabled);
+          if (wsUrl) {
           socket = new WebSocket(wsUrl);
           socketRef.current = socket;
 
@@ -103,7 +150,7 @@ export function ASRPanel({
                 }
               } else if (data.type === "final") {
                 finalReceived.current = true;
-                setTranscript(data.text);
+                if (data.text) setTranscript(data.text);
                 setInteractionId(data.interaction_id);
                 onUsed(data.interaction_id);
                 setState("done");
@@ -123,6 +170,7 @@ export function ASRPanel({
           socket.onclose = () => {
             socketRef.current = null;
           };
+          }
         }
       } catch {
         socketRef.current = null;
@@ -145,6 +193,14 @@ export function ASRPanel({
 
       next.onstop = () => {
         stream.getTracks().forEach((track) => track.stop());
+        if (modelId === "base") {
+          const blob = new Blob(chunks.current, { type: next.mimeType || "audio/webm" });
+          void recordingToWav(blob).then(submit).catch((error: unknown) => {
+            setState("error");
+            setMessage(error instanceof Error ? error.message : "Could not prepare recorded audio.");
+          });
+          return;
+        }
         // If final transcript was not received via WebSocket within 1.5s, fallback to HTTP upload
         setTimeout(() => {
           if (!finalReceived.current && chunks.current.length > 0) {
@@ -198,8 +254,8 @@ export function ASRPanel({
           onChange={(event) => setModelId(event.target.value as ASRModelId)}
           disabled={!enabled || recording || state === "busy"}
         >
-          <option value="base">Base model</option>
-          <option value="mms_finetuned">MMS finetuned</option>
+          <option value="base">Whisper Tamil Large-v2</option>
+          <option value="whisper_large_v3">Finetuned Whisper Large v3</option>
         </select>
       </div>
       <div className="recording-box">
