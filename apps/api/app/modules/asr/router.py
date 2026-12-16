@@ -18,7 +18,7 @@ import websockets
 from app.core.dependencies import Container, get_container
 from app.core.errors import DomainError
 from app.core.security import Actor, consented_actor
-from app.modules.asr.models import ASRSession, ASRSessionRequest, Transcript
+from app.modules.asr.models import ASRModelId, ASRSession, ASRSessionRequest, Transcript
 from app.modules.asr.service import ExternalASRProvider, MockASRProvider
 from app.platform.records import policy_from_headers
 
@@ -31,7 +31,7 @@ async def create_asr_session(
     actor: Annotated[Actor, Depends(consented_actor)],
     container: Annotated[Container, Depends(get_container)],
 ) -> dict[str, str]:
-    return await container.asr.create_session(actor.user_id, request.language)
+    return await container.asr.create_session(actor.user_id, request.language,request.model_id)
 
 
 @router.post("/transcriptions", response_model=Transcript)
@@ -41,6 +41,7 @@ async def transcribe_audio(
     container: Annotated[Container, Depends(get_container)],
     audio: Annotated[UploadFile, File()],
     language: Annotated[str, Form()] = "en",
+    model_id: Annotated[ASRModelId, Form()] = "base",
     save_history: Annotated[str | None, Header(alias="X-Save-History")] = None,
     improvement_consent: Annotated[str | None, Header(alias="X-Improvement-Consent")] = None,
     admin_history_consent: Annotated[str | None, Header(alias="X-Admin-History-Consent")] = None,
@@ -53,7 +54,8 @@ async def transcribe_audio(
         actor.user_id,
         data,
         language,
-        policy_from_headers(
+        model_id=model_id,
+        policy=policy_from_headers(
                 save_history,
                 improvement_consent,
                 (
@@ -90,6 +92,9 @@ async def stream_asr(websocket: WebSocket, session_id: str) -> None:
         await websocket.close(code=4404)
         return
 
+    provider = container.asr.provider_for(session.model_id)
+
+
     # Check consent if provided explicitly or default to true for authenticated session
     if consent_val is not None and consent_val.lower() != "true":
         await websocket.close(code=4403)
@@ -103,9 +108,9 @@ async def stream_asr(websocket: WebSocket, session_id: str) -> None:
     ext_ws = None
     ext_task = None
 
-    if isinstance(container.asr.provider, ExternalASRProvider) and container.asr.provider.ws_url:
+    if isinstance(provider, ExternalASRProvider) and provider.ws_url:
         try:
-            ext_ws = await websockets.connect(container.asr.provider.ws_url, open_timeout=4.0)
+            ext_ws = await websockets.connect(provider.ws_url, open_timeout=4.0)
 
             async def forward_from_external() -> None:
                 try:
@@ -142,7 +147,7 @@ async def stream_asr(websocket: WebSocket, session_id: str) -> None:
                         await ext_ws.send(chunk)
                     except Exception:
                         pass
-                elif isinstance(container.asr.provider, MockASRProvider):
+                elif isinstance(provider, MockASRProvider):
                     if sequence % 8 == 0:
                         await websocket.send_json(
                             {"type": "partial", "sequence": sequence, "text": "…"}
@@ -186,7 +191,7 @@ async def stream_asr(websocket: WebSocket, session_id: str) -> None:
                         await ext_ws.close()
                     except Exception:
                         pass
-                result = await container.asr.transcribe(user_id, bytes(audio), session.language)
+                result = await container.asr.transcribe(user_id, bytes(audio), session.language, model_id=session.model_id)
                 await websocket.send_json({"type": "final", **result})
                 await websocket.close(code=1000)
                 return

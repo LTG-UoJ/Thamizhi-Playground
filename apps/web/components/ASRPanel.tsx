@@ -11,6 +11,8 @@ import {
 import { ResultFeedback } from "./ResultFeedback";
 import { Status } from "./Status";
 
+type ASRModelId = "base" | "mms_finetuned";
+
 export function ASRPanel({
   locale,
   enabled,
@@ -26,6 +28,7 @@ export function ASRPanel({
   const socketRef = useRef<WebSocket | null>(null);
   const chunks = useRef<Blob[]>([]);
   const finalReceived = useRef(false);
+  const [modelId, setModelId] = useState<ASRModelId>("base");
   const [recording, setRecording] = useState(false);
   const [transcript, setTranscript] = useState("");
   const [state, setState] = useState<"idle" | "busy" | "done" | "error">("idle");
@@ -36,7 +39,7 @@ export function ASRPanel({
     setState("busy");
     setMessage(locale === "en" ? "Transcribing…" : "எழுத்தாக்கப்படுகிறது…");
     try {
-      const result = await transcribe(blob, locale, enabled, preferences);
+      const result = await transcribe(blob, locale, enabled, preferences, modelId);
       setTranscript(result.text);
       setInteractionId(result.interaction_id);
       onUsed(result.interaction_id);
@@ -78,7 +81,7 @@ export function ASRPanel({
       // Attempt to establish WebSocket session
       let socket: WebSocket | null = null;
       try {
-        const session = await createASRSession(locale, enabled);
+        const session = await createASRSession(locale, enabled, modelId);
         const wsUrl = getASRWebSocketUrl(session.stream_url, enabled);
         if (wsUrl) {
           socket = new WebSocket(wsUrl);
@@ -179,6 +182,26 @@ export function ASRPanel({
   return (
     <section className="module-panel" aria-labelledby="asr-title">
       <div className="panel-heading"><div><span className="step">02</span><h2 id="asr-title">{locale === "en" ? "Speech to Text" : "பேச்சிலிருந்து எழுத்து"}</h2></div><span className="chip">ASR</span></div>
+      <div className="asr-model-row">
+        <div className="asr-model-info">
+          <label htmlFor="asr-model">
+            {locale === "en" ? "Recognition model" : "ASR model"}
+          </label>
+          <span>
+            {locale === "en" ? "Choose the model for this transcription" : "Choose a model"}
+          </span>
+        </div>
+        <select
+          id="asr-model"
+          className="asr-model-select"
+          value={modelId}
+          onChange={(event) => setModelId(event.target.value as ASRModelId)}
+          disabled={!enabled || recording || state === "busy"}
+        >
+          <option value="base">Base model</option>
+          <option value="mms_finetuned">MMS finetuned</option>
+        </select>
+      </div>
       <div className="recording-box">
         <button className={recording ? "record recording" : "record"} disabled={!enabled || state === "busy"} onClick={toggleRecording}><span className="record-dot" />{recording ? (locale === "en" ? "Stop recording" : "பதிவை நிறுத்து") : (locale === "en" ? "Start recording" : "பதிவைத் தொடங்கு")}</button>
         <span>{locale === "en" ? "or" : "அல்லது"}</span>

@@ -1,7 +1,7 @@
 from functools import lru_cache
 
 from app.core.config import get_settings
-from app.modules.asr.service import ASRService, build_asr_provider
+from app.modules.asr.service import ASRService, build_asr_providers
 from app.modules.chat.service import ChatService, build_chat_provider
 from app.modules.completion.service import CompletionService, build_completion_provider
 from app.modules.news.service import NewsService
@@ -35,7 +35,7 @@ class Container:
             self.records,
         )
         self.asr = ASRService(
-            build_asr_provider(settings), self.jobs, self.admission, self.audit, self.records
+            build_asr_providers(settings), self.jobs, self.admission, self.audit, self.records
         )
         self.chat = ChatService(
             build_chat_provider(settings), self.admission, self.audit, self.records
