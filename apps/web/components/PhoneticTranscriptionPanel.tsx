@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { transcribeTamil, type Locale, type PhoneticDialect } from "../lib/api";
+import { transcribeTamil, type Locale, type PhoneticDialect, type RecordPreferences } from "../lib/api";
 import styles from "./PhoneticTranscriptionPanel.module.css";
 
 export const phoneticModule = {
@@ -45,7 +45,7 @@ const translations = {
   },
 };
 
-export function PhoneticTranscriptionPanel({ locale, enabled }: { locale: Locale; enabled: boolean }) {
+export function PhoneticTranscriptionPanel({ locale, enabled, preferences }: { locale: Locale; enabled: boolean; preferences: RecordPreferences }) {
   const copy = translations[locale];
   const [text, setText] = useState("");
   const [dialect, setDialect] = useState<PhoneticDialect>("Jaffna Sri Lankan");
@@ -61,7 +61,7 @@ export function PhoneticTranscriptionPanel({ locale, enabled }: { locale: Locale
     setFailed(false);
     setResult(null);
     try {
-      const response = await transcribeTamil(text, dialect, enabled);
+      const response = await transcribeTamil(text, dialect, enabled, preferences);
       setResult(response.ipa);
     } catch {
       setFailed(true);

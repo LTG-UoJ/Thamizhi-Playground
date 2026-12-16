@@ -590,6 +590,7 @@ class RecordStore:
                         WHEN a.route LIKE '%/ocr/%' THEN 'OCR'
                         WHEN a.route LIKE '%/chat/%' THEN 'Chat'
                         WHEN a.route LIKE '%/completion/%' THEN 'Completion'
+                        WHEN a.route = '/api/v1/phonetic-transcription' THEN 'Phonetic Transcription'
                         WHEN a.route LIKE '%/news/classify%' THEN 'News Classification'
                         WHEN a.route LIKE '%/news/generate-headline%' THEN 'News Headline'
                         ELSE 'Other'
@@ -703,6 +704,7 @@ class RecordStore:
             "/api/v1/tts/jobs",
             "/api/v1/tts/jobs/upload",
             "/api/v1/asr/transcriptions",
+            "/api/v1/phonetic-transcription",
             "/api/v1/chat/completions",
             "/api/v1/ocr/jobs",
             "/api/v1/completion/completions",

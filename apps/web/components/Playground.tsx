@@ -241,7 +241,7 @@ export function Playground() {
         {historyReady && active === "tts" && <TTSPanel locale={locale} enabled={consent} preferences={preferences} onUsed={(id) => used("tts", id)} />}
         {historyReady && active === "asr" && <ASRPanel locale={locale} enabled={consent} preferences={preferences} onUsed={(id) => used("asr", id)} />}
         {historyReady && active === "ocr" && <OCRPanel locale={locale} enabled={consent} preferences={preferences} onUsed={(id?: string) => used("ocr", id)} />}
-        {historyReady && active === phoneticModule.module_id && <PhoneticTranscriptionPanel locale={locale} enabled={consent} />}
+        {historyReady && active === phoneticModule.module_id && <PhoneticTranscriptionPanel locale={locale} enabled={consent} preferences={preferences} />}
         {historyReady && active === "completion" && <CompletionPanel locale={locale} enabled={consent} preferences={preferences} onUsed={(id) => used("completion", id)} />}
         {historyReady && active === "news-category" && <NewsCategoryPanel locale={locale} enabled={consent} preferences={preferences} onUsed={(id) => used("news-category", id)} />}
         {historyReady && active === "news-headline" && <NewsHeadlinePanel locale={locale} enabled={consent} preferences={preferences} onUsed={(id) => used("news-headline", id)} />}

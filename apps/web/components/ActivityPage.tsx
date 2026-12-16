@@ -45,6 +45,7 @@ export function ActivityPage({ refreshKey }: { locale: Locale; refreshKey: numbe
           <option value="">All modules and tools</option>
           <option value="/tts/">Text to Speech</option>
           <option value="/asr/">Speech to Text</option>
+          <option value="/phonetic-transcription">Phonetic Transcription</option>
           <option value="/chat/">Chat</option>
           <option value="/ocr/">OCR</option>
           <option value="/completion/">Completion</option>

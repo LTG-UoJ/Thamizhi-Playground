@@ -306,6 +306,6 @@ class ASRService:
         )
         return {
             **result,
-            "provider_id": self.provider.provider_id,
+            "provider_id": provider.provider_id,
             "interaction_id": interaction_id,
         }
