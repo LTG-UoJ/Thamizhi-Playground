@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-ASRModelId = Literal["base", "mms_finetuned"]
+ASRModelId = Literal["base", "whisper_large_v3"]
 
 class ASRSessionRequest(BaseModel):
     language: Literal["en", "ta-LK"] = "en"

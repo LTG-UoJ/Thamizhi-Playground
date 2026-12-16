@@ -260,7 +260,7 @@ export type ASRSessionResult = {
 export async function createASRSession(
   language: Locale,
   consented: boolean,
-  modelId: "base" | "mms_finetuned",
+  modelId: "base" | "whisper_large_v3",
 ) {
   return checked<ASRSessionResult>(
     await fetch(`${API_BASE}/asr/sessions`, {
@@ -293,7 +293,7 @@ export async function transcribe(
   language: Locale,
   consented: boolean,
   preferences: RecordPreferences,
-  modelId: "base" | "mms_finetuned",
+  modelId: "base" | "whisper_large_v3",
 ) {
   const body = new FormData();
   body.append("audio", audio, "recording.webm");
