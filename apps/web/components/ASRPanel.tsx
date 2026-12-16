@@ -181,7 +181,19 @@ export function ASRPanel({
 
   return (
     <section className="module-panel" aria-labelledby="asr-title">
-      <div className="panel-heading"><div><span className="step">02</span><h2 id="asr-title">{locale === "en" ? "Speech to Text" : "பேச்சிலிருந்து எழுத்து"}</h2></div><span className="chip">ASR</span></div>
+      <div className="tts-hero">
+        <div>
+          <h2 id="asr-title">
+            {locale === "en" ? "Speech to Text" : "பேச்சிலிருந்து எழுத்து"}
+          </h2>
+          <p>
+            {locale === "en"
+              ? "Record or upload audio, choose a recognition model, and read the transcript."
+              : "ஒலியைப் பதிவு செய்யுங்கள் அல்லது பதிவேற்றுங்கள். பேச்சறிதல் மாதிரியைத் தேர்ந்தெடுத்து, உரையைப் படியுங்கள்."}
+          </p>
+        </div>
+        <span className="tts-format">ASR</span>
+      </div>
       <div className="asr-model-row">
         <div className="asr-model-info">
           <label htmlFor="asr-model">
