@@ -239,12 +239,13 @@ export type ASRSessionResult = {
 export async function createASRSession(
   language: Locale,
   consented: boolean,
+  modelId: "base" | "mms_finetuned",
 ) {
   return checked<ASRSessionResult>(
     await fetch(`${API_BASE}/asr/sessions`, {
       method: "POST",
       headers: { ...authHeaders(consented), "Content-Type": "application/json" },
-      body: JSON.stringify({ language: language === "ta-LK" ? "ta-LK" : "en", mode: "live" }),
+      body: JSON.stringify({ language: language === "ta-LK" ? "ta-LK" : "en", mode: "live", model_id: modelId }),
     }),
   );
 }
@@ -271,10 +272,12 @@ export async function transcribe(
   language: Locale,
   consented: boolean,
   preferences: RecordPreferences,
+  modelId: "base" | "mms_finetuned",
 ) {
   const body = new FormData();
   body.append("audio", audio, "recording.webm");
   body.append("language", language);
+  body.append("model_id", modelId);
   return checked<{ text: string; provider_id: string; interaction_id?: string }>(
     await fetch(`${API_BASE}/asr/transcriptions`, {
       method: "POST",

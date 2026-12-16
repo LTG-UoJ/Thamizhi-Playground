@@ -18,6 +18,96 @@ class ASRProvider(Protocol):
 
     async def transcribe(self, audio: bytes, language: str) -> dict[str, object]: ...
 
+class MMSASRProvider:
+    # Temporarily routed to the Whisper large v3 test endpoint on port 8003.
+    provider_id = "whisper-large-v3-test"
+
+    def __init__(self, upload_url: str, api_key: str) -> None:
+        self.upload_url = upload_url
+        self.api_key = api_key
+
+    async def transcribe(self, audio: bytes, language: str) -> dict[str, object]:
+        if not self.upload_url:
+            raise DomainError(
+                "PROVIDER_UNAVAILABLE",
+                "The ASR test service URL is not configured.",
+                503,
+                True,
+            )
+        if not self.api_key:
+            raise DomainError(
+                "PROVIDER_UNAVAILABLE",
+                "The ASR test service API key is not configured.",
+                503,
+                True,
+            )
+
+        if audio.startswith(b"RIFF"):
+            filename, content_type = "audio.wav", "audio/wav"
+        elif audio.startswith(b"ID3") or audio.startswith(b"\xff\xfb"):
+            filename, content_type = "audio.mp3", "audio/mpeg"
+        elif audio.startswith(b"\x1a\x45\xdf\xa3"):
+            filename, content_type = "recording.webm", "audio/webm"
+        elif audio.startswith(b"OggS"):
+            filename, content_type = "audio.ogg", "audio/ogg"
+        else:
+            filename, content_type = "audio.bin", "application/octet-stream"
+        files = {"file": (filename, audio, content_type)}
+
+        try:
+            async with httpx.AsyncClient(timeout=120.0) as client:
+                response = await client.post(
+                    self.upload_url,
+                    headers={"X-API-Key": self.api_key},
+                    files=files,
+                )
+                response.raise_for_status()
+        except httpx.RequestError as exc:
+            raise DomainError(
+                "PROVIDER_UNAVAILABLE",
+                "Unable to reach the ASR test service.",
+                503,
+                True,
+            ) from exc
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code == 413:
+                raise DomainError(
+                    "PAYLOAD_TOO_LARGE",
+                    "The selected ASR endpoint accepts audio up to 30 seconds.",
+                    413,
+                    False,
+                ) from exc
+            raise DomainError(
+                "PROVIDER_FAILURE",
+                f"The ASR test service returned HTTP {exc.response.status_code}.",
+                502,
+                True,
+            ) from exc
+
+        try:
+            payload = response.json()
+        except ValueError as exc:
+            raise DomainError(
+                "PROVIDER_FAILURE",
+                "Malformed response from the ASR test service.",
+                502,
+                True,
+            ) from exc
+
+        text = payload.get("transcription") or payload.get("text")
+        if text is None:
+            raise DomainError(
+                "PROVIDER_FAILURE",
+                "The ASR test service response did not contain a transcript.",
+                502,
+                True,
+            )
+
+        return {
+            "text": str(text),
+            "language": str(payload.get("language") or language),
+            "confidence": payload.get("confidence"),
+        }
 
 class MockASRProvider:
     provider_id = "mock-asr"
@@ -111,32 +201,37 @@ class ExternalASRProvider:
         }
 
 
-def build_asr_provider(settings: Settings) -> ASRProvider:
-    if settings.asr_provider == "mock":
-        return MockASRProvider()
-    if settings.asr_provider == "external":
-        return ExternalASRProvider(settings.asr_upload_url, settings.asr_ws_url)
-    raise RuntimeError(f"Unsupported ASR provider: {settings.asr_provider}")
-
+def build_asr_providers(settings: Settings) -> dict[str, ASRProvider]:
+    return {
+        "base": ExternalASRProvider(
+            settings.asr_upload_url,
+            settings.asr_ws_url,
+        ),
+        "mms_finetuned": MMSASRProvider(
+            settings.asr_mms_upload_url,
+            settings.asr_mms_api_key,
+        ),
+    }
 
 @dataclass(slots=True)
 class LiveSession:
     session_id: str
     owner_id: str
     language: str
+    model_id: str
     status: str = "ready"
 
 
 class ASRService:
     def __init__(
         self,
-        provider: ASRProvider,
+        providers: dict[str, ASRProvider],
         jobs: JobStore,
         admission: AdmissionController,
         audit: AuditStore,
         records: RecordStore,
     ) -> None:
-        self.provider = provider
+        self.providers = providers
         self.jobs = jobs
         self.admission = admission
         self.audit = audit
@@ -144,15 +239,22 @@ class ASRService:
         self._sessions: dict[str, LiveSession] = {}
         self._lock = asyncio.Lock()
 
-    async def create_session(self, owner_id: str, language: str) -> dict[str, str]:
-        session = LiveSession(str(uuid4()), owner_id, language)
+    def provider_for(self, model_id: str) -> ASRProvider:
+        provider = self.providers.get(model_id)
+        if provider is None:
+            raise DomainError("VALIDATION_ERROR", "Unsupported ASR model.", 400)
+        return provider
+
+    async def create_session(self, owner_id: str, language: str, model_id: str) -> dict[str, str]:
+        provider = self.provider_for(model_id)
+        session = LiveSession(str(uuid4()), owner_id, language, model_id)
         async with self._lock:
             self._sessions[session.session_id] = session
         return {
             "session_id": session.session_id,
             "status": session.status,
             "stream_url": f"/api/v1/asr/sessions/{session.session_id}/stream",
-            "provider_id": self.provider.provider_id,
+            "provider_id": provider.provider_id,
         }
 
     async def get_session(self, session_id: str, owner_id: str) -> LiveSession:
@@ -174,15 +276,17 @@ class ASRService:
         owner_id: str,
         audio: bytes,
         language: str,
+        model_id: str = "base",
         policy: RecordingPolicy | None = None,
     ) -> dict[str, object]:
+        provider = self.provider_for(model_id)
         policy = policy or RecordingPolicy()
         if not audio:
             raise DomainError("VALIDATION_ERROR", "Audio is empty.", 400)
         if len(audio) > 25 * 1024 * 1024:
             raise DomainError("PAYLOAD_TOO_LARGE", "Audio exceeds 25 MiB.", 413)
         async with self.admission.admit("asr"):
-            result = await self.provider.transcribe(audio, language)
+            result = await provider.transcribe(audio, language)
         await self.audit.record(
             actor_id=owner_id,
             action="asr.transcribe",
@@ -195,8 +299,8 @@ class ASRService:
             module_id="asr",
             query_text=f"Audio submission ({len(audio)} bytes)",
             answer_text=str(result["text"]),
-            provider_id=self.provider.provider_id,
-            model_id=None,
+            provider_id=provider.provider_id,
+            model_id=model_id,
             language=language,
             policy=policy,
         )
