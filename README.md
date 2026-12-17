@@ -101,10 +101,13 @@ pnpm --version
 uv --version
 ```
 
-Obtain the complete repository from its maintainer (including `uv.lock` and `pnpm-lock.yaml`). The source text export is not a cloneable repository, and no verified repository clone URL was provided. Do not copy `node_modules`, `.next`, virtual environments or the old machine's secrets.
+On a new development machine, clone GitHub's `main` branch in Ubuntu. On Windows, use an Ubuntu WSL2 terminal for a local clone, or SSH from PowerShell to a remote Ubuntu host and clone there. Install the locked dependencies on the machine that will run the app.
 
 ```bash
-cd /path/to/thamizhi-ai-playground
+mkdir -p ~/applications
+cd ~/applications
+git clone --branch main https://github.com/LTG-UoJ/Thamizhi-Playground.git
+cd Thamizhi-Playground
 uv sync --locked --extra dev --package modular-ai-playground-api
 pnpm install --frozen-lockfile
 cd apps/web
@@ -153,7 +156,7 @@ CEYNEWS_HEADLINE_API_URL=http://127.0.0.1:8767
 
 **Important:** `NEXT_PUBLIC_API_BASE_URL` must include `/api/v1` for both API and authentication helpers. Set it explicitly; their fallback behavior differs. Use the same-origin path above to avoid exposing port 8002 and to avoid CORS/mixed-content issues. The `NEXT_PUBLIC_*` values are included in the browser build; never put secrets in them. Server-side model addresses must not use that prefix. News rewrites read `CEYNEWS_*`, not the older `NEXT_PUBLIC_CEYNEWS_*` example values.
 
-`next.config.ts` sets `basePath: "/playground"`, `NEXT_PUBLIC_BASE_PATH: "/playground"`, and `output: "standalone"`. Keep the prefix for initial migration because OCR paths are hard-coded in `lib/api.ts` and the OCR process route. The gateway rewrite targets loopback port 8002. If gateway and frontend run on different hosts, update both gateway/health rewrite destinations and `OCR_AUDIT_URL`, then rebuild. Never replace the live configuration with an old backup merely to change the base path.
+`next.config.ts` sets `basePath: "/playground"`, `NEXT_PUBLIC_BASE_PATH: "/playground"`, and `output: "standalone"`. The default prefix is `/playground`. For development at the root URL, set an empty `NEXT_PUBLIC_BASE_PATH` and use `NEXT_PUBLIC_API_BASE_URL=/api/v1` as shown below. The gateway rewrite targets loopback port 8002. If gateway and frontend run on different hosts, update both gateway/health rewrite destinations and `OCR_AUDIT_URL`, then rebuild. Never replace the live configuration with an old backup merely to change the base path.
 
 ### 4. Initialize a fresh account database
 
@@ -211,7 +214,41 @@ curl -fsS http://127.0.0.1:8002/health/ready
 curl -sL -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3001/playground/
 ```
 
-Expect `200`. `/` on port 3001 returns 404 by design; `/playground/` can redirect (308) to `/playground`. Sign in using the administrator account and try IPA and mock TTS, ASR and completion. The health endpoint does not prove that the external models are online. Stop development processes with Ctrl+C.
+Expect `200`. With the default base path, `/` on port 3001 returns 404; `/playground/` can redirect (308) to `/playground`. Sign in using the administrator account and try IPA and mock TTS, ASR and completion. The health endpoint does not prove that the external models are online. Stop development processes with Ctrl+C.
+
+### Develop from Windows PowerShell 5.1 over SSH
+
+Use the same Ubuntu setup and account initialization above on the remote development host. Leave both development processes running, each in its own SSH session. The commands below use `user@10.10.10.91` as an example SSH destination.
+
+1. In the first PowerShell window, connect to the host.
+
+   ```powershell
+   ssh user@10.10.10.91
+   ```
+
+   At the Ubuntu prompt, start the API.
+
+   ```bash
+   cd ~/applications/Thamizhi-Playground/apps/api
+   uv run --locked uvicorn app.main:app --reload --host 127.0.0.1 --port 8002
+   ```
+
+2. In a second PowerShell window, open another SSH session and start the frontend at the root URL on the Ubuntu host.
+
+   ```bash
+   cd ~/applications/Thamizhi-Playground
+   NEXT_PUBLIC_BASE_PATH='' NEXT_PUBLIC_API_BASE_URL=/api/v1 pnpm --dir apps/web exec next dev --hostname 127.0.0.1 --port 3001
+   ```
+
+3. In a third PowerShell window on Windows, open the SSH tunnel and leave it running.
+
+   ```powershell
+   ssh -o ExitOnForwardFailure=yes -N -L 127.0.0.1:8081:127.0.0.1:3001 user@10.10.10.91
+   ```
+
+   Open [http://localhost:8081/](http://localhost:8081/) on Windows. The frontend forwards gateway requests to port `8002` on the Ubuntu host. If the root URL returns 404, confirm the web terminal is running the root-mode command and that the tunnel targets the port shown in that terminal. When using the default base path, open `/playground` instead.
+
+For local Ubuntu or WSL2 development, use the same API and frontend commands and open [http://localhost:3001/](http://localhost:3001/). Use an independent checkout and local environment files for development. The mock configuration supports a local UI and API test. OCR and the two news tools need their own services.
 
 ## Connect real AI models
 
@@ -626,7 +663,7 @@ For cross-database/artifact consistency, stop API writes and quiesce relevant mo
 
 | Symptom | Check/action |
 |---|---|
-| 404 at port 3001 `/` | Use `/playground`; base path is intentional. |
+| 404 at port 3001 `/` | Use `/playground` for the default build or restart in root mode with the documented environment settings. |
 | 308 at `/playground/` | Follow redirect with `curl -L`; normal trailing-slash normalization. |
 | 500, `reading 'kind'` after rebuild | Compare build/runtime Next.js and React versions; use workspace lockfiles and rebuild; restore matching previous build if needed. |
 | `workspace hoist directory is not a real directory` | Do not run pnpm install through a symlinked `node_modules` in a detached workspace. |

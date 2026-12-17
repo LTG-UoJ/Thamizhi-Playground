@@ -5,10 +5,12 @@ const CATEGORY_BASE =
 const HEADLINE_BASE =
   process.env.CEYNEWS_HEADLINE_API_URL ?? "http://10.10.10.92:8767";
 
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "/playground";
+
 const nextConfig: NextConfig = {
   devIndicators: false,
-  basePath: "/playground",
-  env: { NEXT_PUBLIC_BASE_PATH: "/playground" },
+  basePath,
+  env: { NEXT_PUBLIC_BASE_PATH: basePath },
   output: "standalone",
   poweredByHeader: false,
   async rewrites() {

@@ -88,10 +88,10 @@ export async function POST(request: NextRequest) {
       const sid = encodeURIComponent(result.session_id);
 
       result.annotated_image_url =
-        `/playground/api/ocr/image/${sid}`;
+        `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/ocr/image/${sid}`;
 
       result.download_docx_url =
-        `/playground/api/ocr/docx/${sid}`;
+        `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/ocr/docx/${sid}`;
     }
 
     await audit(file.name, result.ocr_text ?? null, response.status);

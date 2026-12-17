@@ -582,7 +582,7 @@ export async function processThamizhiOCR(
   // IMPORTANT:
   // Browser talks ONLY to Next.js.
   // Next.js talks to the OCR backend.
-  const response = await fetch("/playground/api/ocr/process", {
+  const response = await fetch(`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/ocr/process`, {
     method: "POST",
     headers: {
       ...authHeaders(true),
@@ -615,13 +615,13 @@ export async function processThamizhiOCR(
 export function getThamizhiOCRImageUrl(
   sessionId: string,
 ): string {
-  return `/playground/api/ocr/image/${encodeURIComponent(sessionId)}`;
+  return `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/ocr/image/${encodeURIComponent(sessionId)}`;
 }
 
 export function getThamizhiOCRDocxUrl(
   sessionId: string,
 ): string {
-  return `/playground/api/ocr/docx/${encodeURIComponent(sessionId)}`;
+  return `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/ocr/docx/${encodeURIComponent(sessionId)}`;
 }
 
 export type AdminRecordedIO = {
